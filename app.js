@@ -422,6 +422,7 @@
 
     var last = state.turn === state.players - 1;
     $('nextBtn').textContent = last ? 'Save aur natija dekho' : 'Save aur agla player';
+    $('nextBtn').classList.toggle('is-result', last);
     $('endEarlyBtn').hidden = state.turn === 0 && !state.photos.some(Boolean);
   }
 
@@ -429,6 +430,7 @@
 
   $('shootBtn').addEventListener('click', function () {
     if (state.timeUp) { return; }
+    clearTimeout(autoResultTimer);
     openCamera();
   });
 
@@ -445,6 +447,10 @@
     resumeTimer();
     $('shootBtn').disabled = false;
     renderTurn();
+    clearTimeout(autoResultTimer);
+    if (state.turn === state.players - 1) {
+      autoResultTimer = setTimeout(showResult, 2500);
+    }
   }
 
   /* Camera app fallback: only used when the live camera cannot start. */
@@ -472,6 +478,7 @@
   /* ---------- In-app camera (no gallery, direct click) ---------- */
   var cameraStream = null;
   var cameraOpen = false;
+  var autoResultTimer = null;
 
   function stopStream() {
     if (!cameraStream) { return; }
@@ -490,11 +497,26 @@
         cameraStream = stream;
         var video = $('cameraVideo');
         video.srcObject = stream;
-        var playing = video.play();
-        if (playing && playing.catch) { playing.catch(function () {}); }
         cameraOpen = true;
+        $('shutter').disabled = true;
+        var hint = document.querySelector('.cam-hint');
+        if (hint) { hint.textContent = 'Camera tayyar ho rahi hai…'; }
         $('camera').hidden = false;
         updateTimerUI();
+
+        var markReady = function () {
+          if (!$('shutter').disabled) { return; }
+          $('shutter').disabled = false;
+          if (hint) { hint.textContent = 'Cheez ko frame mein rakho, phir shutter dabao'; }
+          var playing = video.play();
+          if (playing && playing.catch) { playing.catch(function () {}); }
+        };
+        if (video.readyState >= 1 && video.videoWidth) {
+          markReady();
+        } else {
+          video.addEventListener('loadedmetadata', markReady, { once: true });
+          setTimeout(markReady, 1500);
+        }
       })
       .catch(function () {
         openFallbackPicker();
@@ -505,6 +527,7 @@
     stopStream();
     cameraOpen = false;
     $('camera').hidden = true;
+    $('shutter').disabled = true;
     var video = $('cameraVideo');
     if (video) { video.srcObject = null; }
   }
@@ -531,6 +554,7 @@
   }
 
   $('shutter').addEventListener('click', function () {
+    if ($('shutter').disabled) { return; }
     if (state.timeUp) {
       closeCamera();
       return;
@@ -552,6 +576,7 @@
   window.addEventListener('pagehide', closeCamera);
 
   $('nextBtn').addEventListener('click', function () {
+    clearTimeout(autoResultTimer);
     if (state.turn < state.players - 1) {
       stopTimer();
       state.turn += 1;
@@ -567,7 +592,9 @@
 
   /* ---------- Screen 5: result ---------- */
   function showResult() {
+    clearTimeout(autoResultTimer);
     stopTimer();
+    vibrate([80, 60, 120]);
     var entries = [];
     state.photos.forEach(function (p, i) {
       if (p) { entries.push({ player: i + 1, score: p.score, thumb: p.thumb }); }
@@ -635,7 +662,17 @@
   /* ---------- Service worker ---------- */
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('sw.js').catch(function () { /* offline cache is optional */ });
+      navigator.serviceWorker.register('sw.js').then(function (reg) {
+        reg.addEventListener('updatefound', function () {
+          var nw = reg.installing;
+          if (!nw) { return; }
+          nw.addEventListener('statechange', function () {
+            if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+              if (currentKey === 'players') { window.location.reload(); }
+            }
+          });
+        });
+      }).catch(function () { /* offline cache is optional */ });
     });
   }
 })();

@@ -1,8 +1,12 @@
-const CACHE = 'rang-talash-v6';
+const CACHE = 'rang-talash-v7';
 const FILES = ['./', './index.html', './styles.css', './app.js', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('message', (e) => {
+  if (e.data && e.data.type === 'SKIP_WAITING') { self.skipWaiting(); }
 });
 
 self.addEventListener('activate', (e) => {
