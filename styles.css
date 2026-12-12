@@ -736,6 +736,24 @@ h2 {
 
 .rank-score { font-weight: 800; font-size: 15px; min-width: 44px; text-align: right; }
 
+/* Confetti / ribbons on winner */
+.confetti { position: fixed; inset: 0; pointer-events: none; z-index: 80; overflow: hidden; }
+
+.confetti-piece {
+  position: absolute;
+  top: -12%;
+  width: 10px;
+  height: 16px;
+  border-radius: 2px;
+  opacity: 0;
+  animation: confettiFall 2.8s ease-out forwards;
+}
+
+@keyframes confettiFall {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 1; }
+  100% { transform: translate3d(var(--dx, 0px), 115vh, 0) rotate(720deg); opacity: 0; }
+}
+
 /* Respect the system reduce-motion setting */
 @media (prefers-reduced-motion: reduce) {
   .screen.anim-in-fwd,

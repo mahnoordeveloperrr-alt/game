@@ -591,6 +591,28 @@
   $('endEarlyBtn').addEventListener('click', showResult);
 
   /* ---------- Screen 5: result ---------- */
+  function launchConfetti() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { return; }
+    var box = $('confetti');
+    if (!box) { return; }
+    box.innerHTML = '';
+    var colors = ['#ffd23f', '#ff7a3d', '#ff5c9a', '#2aa84e', '#2a6bef', '#8a3ce0', '#ef4b96', '#ffffff'];
+    var pieces = 48;
+    for (var i = 0; i < pieces; i++) {
+      var p = document.createElement('span');
+      p.className = 'confetti-piece';
+      p.style.left = (Math.random() * 100) + '%';
+      p.style.background = colors[Math.floor(Math.random() * colors.length)];
+      p.style.setProperty('--dx', (Math.random() * 200 - 100) + 'px');
+      p.style.animationDelay = (Math.random() * 0.4) + 's';
+      p.style.animationDuration = (2.2 + Math.random() * 1.2) + 's';
+      p.style.width = (6 + Math.random() * 8) + 'px';
+      p.style.height = (10 + Math.random() * 10) + 'px';
+      box.appendChild(p);
+    }
+    setTimeout(function () { box.innerHTML = ''; }, 3600);
+  }
+
   function showResult() {
     clearTimeout(autoResultTimer);
     stopTimer();
@@ -635,6 +657,7 @@
     $('ranking').innerHTML = rank;
 
     show('result');
+    launchConfetti();
 
     requestAnimationFrame(function () {
       var bars = $('ranking').querySelectorAll('.bar > i');
