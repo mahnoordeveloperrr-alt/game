@@ -431,6 +431,8 @@
   $('shootBtn').addEventListener('click', function () {
     if (state.timeUp) { return; }
     clearTimeout(autoResultTimer);
+    /* Resume the shared timer so this player has time to shoot. */
+    resumeTimer();
     openCamera();
   });
 
@@ -444,7 +446,8 @@
     state.photos[state.turn] = { score: score, thumb: thumb };
     vibrate(20);
     pickerOpen = false;
-    resumeTimer();
+    /* Stop the shared timer while the photo uploads. */
+    pauseTimer();
     $('shootBtn').disabled = false;
     renderTurn();
     clearTimeout(autoResultTimer);
@@ -575,14 +578,14 @@
 
   window.addEventListener('pagehide', closeCamera);
 
+  /* Shared timer: one countdown for all players, not reset per turn. */
   $('nextBtn').addEventListener('click', function () {
     clearTimeout(autoResultTimer);
     if (state.turn < state.players - 1) {
-      stopTimer();
       state.turn += 1;
-      state.timeUp = false;
+      /* Continue the shared timer with the remaining time. */
+      resumeTimer();
       renderTurn();
-      startTurnTimer();
     } else {
       showResult();
     }

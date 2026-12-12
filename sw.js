@@ -1,4 +1,4 @@
-const CACHE = 'rang-talash-v11';
+const CACHE = 'rang-talash-v12';
 const FILES = ['./', './index.html', './styles.css', './app.js', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', (e) => {
