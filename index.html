@@ -36,6 +36,7 @@
 
   <!-- 2. Shake -->
   <section id="screen-shake" class="screen">
+    <button class="btn ghost back-btn" data-back="players">← Back</button>
     <p class="step">Step 1</p>
     <h2>Shake the phone</h2>
     <p class="sub">Shaking picks a random color.</p>
@@ -50,6 +51,7 @@
 
   <!-- 3. Color chosen -->
   <section id="screen-color" class="screen">
+    <button class="btn ghost back-btn" data-back="shake">← Back</button>
     <p class="step">Step 2</p>
     <h2>Your color</h2>
     <div class="color-swatch" id="colorSwatch">
@@ -70,6 +72,7 @@
 
   <!-- 4. Turns -->
   <section id="screen-turn" class="screen">
+    <button class="btn ghost back-btn" data-back="color">← Back</button>
     <div class="turn-top">
       <span class="pill" id="turnProgress">Player 1 / 2</span>
       <span class="chip" id="turnColorChip">—</span>
@@ -94,6 +97,7 @@
 
   <!-- 5. Result -->
   <section id="screen-result" class="screen">
+    <button class="btn ghost back-btn" data-back="players">← Back</button>
     <p class="step">Result</p>
     <div id="winnerCard" class="winner-card"></div>
     <div id="ranking" class="ranking"></div>

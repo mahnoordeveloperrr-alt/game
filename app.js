@@ -659,6 +659,26 @@
     show('players');
   });
 
+  /* ---------- Back buttons ---------- */
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('.back-btn');
+    if (!btn) { return; }
+    var target = btn.dataset.back;
+    stopShake();
+    stopTimer();
+    clearTimeout(autoResultTimer);
+    if (target === 'players') {
+      state.photos = [];
+      state.color = null;
+      state.lastColor = null;
+      show('players');
+    } else if (target === 'shake') {
+      enterShakeScreen();
+    } else if (target === 'color') {
+      showColor();
+    }
+  });
+
   /* ---------- Service worker ---------- */
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
