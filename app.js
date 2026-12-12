@@ -423,6 +423,8 @@
     var last = state.turn === state.players - 1;
     $('nextBtn').textContent = last ? 'Save and show result' : 'Save and next player';
     $('nextBtn').classList.toggle('is-result', last);
+    $('nextBtn').disabled = false;
+    $('endEarlyBtn').disabled = false;
     $('endEarlyBtn').hidden = state.turn === 0 && !state.photos.some(Boolean);
   }
 
@@ -466,6 +468,8 @@
     }
     $('shootBtn').disabled = true;
     $('shootBtn').textContent = 'Checking photo…';
+    $('nextBtn').disabled = true;
+    $('endEarlyBtn').disabled = true;
     try {
       var dataUrl = await readFile(file);
       var img = await loadImage(dataUrl);
@@ -634,20 +638,35 @@
     entries.sort(function (a, b) { return b.score - a.score; });
 
     var best = entries[0];
-    var tie = entries.length > 1 && entries[0].score === entries[1].score;
+    var topScore = best.score;
+    var tied = entries.filter(function (e) { return e.score === topScore; });
+    var isTie = tied.length > 1;
+
+    var photoHtml;
+    if (isTie) {
+      photoHtml = '<div class="wc-photos">' + tied.map(function (e) {
+        return '<img alt="Player ' + e.player + ' photo" src="' + e.thumb + '">';
+      }).join('') + '</div>';
+    } else {
+      photoHtml = '<div class="wc-photo"><img alt="Winner photo" src="' + best.thumb + '"></div>';
+    }
+
+    var nameText = isTie
+      ? tied.map(function (e) { return 'Player ' + e.player; }).join(' & ')
+      : 'Player ' + best.player;
 
     $('winnerCard').innerHTML =
-      '<div class="wc-photo"><img alt="Winner photo" src="' + best.thumb + '"></div>' +
+      photoHtml +
       '<div class="wc-info">' +
-        '<p class="wc-label">' + (tie ? 'Tie' : '🏆 Winner') + '</p>' +
-        '<p class="wc-name">Player ' + best.player + '</p>' +
+        '<p class="wc-label">' + (isTie ? 'Tie' : '🏆 Winner') + '</p>' +
+        '<p class="wc-name">' + nameText + '</p>' +
         '<p class="wc-score">' + state.color.en + ' match: ' + best.score + '%</p>' +
       '</div>';
 
     var rank = '';
     entries.forEach(function (e, i) {
       rank +=
-        '<div class="rank-row' + (i === 0 && !tie ? ' top' : '') + '">' +
+        '<div class="rank-row' + (i === 0 && !isTie ? ' top' : '') + '">' +
           '<span class="rank-pos">' + (i + 1) + '</span>' +
           '<span class="rank-thumb"><img alt="Player ' + e.player + '" src="' + e.thumb + '"></span>' +
           '<span class="rank-main">' +

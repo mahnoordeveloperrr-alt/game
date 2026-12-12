@@ -647,6 +647,20 @@ h2 {
 
 .winner-card .wc-photo img { width: 100%; height: 100%; object-fit: cover; }
 
+.winner-card .wc-photos {
+  display: flex;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.winner-card .wc-photos img {
+  width: 80px;
+  height: 80px;
+  border-radius: 14px;
+  object-fit: cover;
+  border: 1.5px solid rgba(255, 255, 255, 0.3);
+}
+
 .wc-info { min-width: 0; }
 
 .wc-label {
