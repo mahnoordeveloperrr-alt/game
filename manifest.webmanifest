@@ -1,0 +1,19 @@
+{
+  "name": "Rang Talash",
+  "short_name": "Rang Talash",
+  "description": "Color dhoondo, tasveer lo, jeet jao.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#101222",
+  "theme_color": "#101222",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

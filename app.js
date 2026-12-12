@@ -1,0 +1,641 @@
+/* Rang Talash - color hunt game */
+(function () {
+  'use strict';
+
+  /* ---------- Data ---------- */
+  var PALETTE = [
+    { name: 'Laal',   en: 'Red',    hex: '#e33a3a' },
+    { name: 'Orange', en: 'Orange', hex: '#f0891f' },
+    { name: 'Peela',  en: 'Yellow', hex: '#f0cd10' },
+    { name: 'Hara',   en: 'Green',  hex: '#2aa84e' },
+    { name: 'Neela',  en: 'Blue',   hex: '#2a6bef' },
+    { name: 'Jamni',  en: 'Purple', hex: '#8a3ce0' },
+    { name: 'Gulabi', en: 'Pink',   hex: '#ef4b96' },
+    { name: 'Bhoora', en: 'Brown',  hex: '#8a5a30' }
+  ];
+
+  var SIGMA = 17;      /* color tolerance for match */
+  var MICRO = 96;      /* analysis resolution */
+  var THUMB = 420;     /* saved photo size */
+
+  var state = {
+    players: 2,
+    color: null,       /* {name, en, hex, lab} */
+    photos: [],        /* index -> {score, thumb} */
+    turn: 0,
+    lastColor: null,
+    timeLimit: 120,    /* seconds per turn */
+    timeUp: false,
+    deadline: 0,
+    timer: null,
+    pausedLeft: 0
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  var screens = {
+    players: $('screen-players'),
+    shake: $('screen-shake'),
+    color: $('screen-color'),
+    turn: $('screen-turn'),
+    result: $('screen-result')
+  };
+
+  /* Screen order: used to pick the slide direction (iPhone push / pop). */
+  var ORDER = { players: 0, shake: 1, color: 2, turn: 3, result: 4 };
+  var currentKey = 'players';
+  var animTimer = null;
+
+  var IN_CLASSES = ['anim-in-fwd', 'anim-in-back'];
+  var OUT_CLASSES = ['anim-out-fwd', 'anim-out-back'];
+
+  function reduceMotion() {
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  function clearAnim(el) {
+    el.classList.remove('leaving');
+    IN_CLASSES.concat(OUT_CLASSES).forEach(function (c) { el.classList.remove(c); });
+  }
+
+  function show(name) {
+    var next = screens[name];
+    if (!next || name === currentKey) { return; }
+    var prev = screens[currentKey];
+    var back = ORDER[name] < ORDER[currentKey];
+    currentKey = name;
+
+    clearTimeout(animTimer);
+    clearAnim(prev);
+    clearAnim(next);
+
+    if (reduceMotion()) {
+      Object.keys(screens).forEach(function (k) {
+        screens[k].classList.toggle('active', k === name);
+      });
+      next.scrollTop = 0;
+      return;
+    }
+
+    prev.classList.remove('active');
+    prev.classList.add('leaving', back ? 'anim-out-back' : 'anim-out-fwd');
+    next.classList.add('active', back ? 'anim-in-back' : 'anim-in-fwd');
+    next.scrollTop = 0;
+
+    animTimer = setTimeout(function () {
+      clearAnim(prev);
+      clearAnim(next);
+    }, 520);
+  }
+
+  function vibrate(ms) {
+    if (navigator.vibrate) { navigator.vibrate(ms); }
+  }
+
+  /* ---------- Color math ---------- */
+  function hexToRgb(hex) {
+    var n = parseInt(hex.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+
+  function rgbToLab(r, g, b) {
+    var R = r / 255, G = g / 255, B = b / 255;
+    R = R > 0.04045 ? Math.pow((R + 0.055) / 1.055, 2.4) : R / 12.92;
+    G = G > 0.04045 ? Math.pow((G + 0.055) / 1.055, 2.4) : G / 12.92;
+    B = B > 0.04045 ? Math.pow((B + 0.055) / 1.055, 2.4) : B / 12.92;
+
+    var X = (R * 0.4124 + G * 0.3576 + B * 0.1805) / 0.95047;
+    var Y = (R * 0.2126 + G * 0.7152 + B * 0.0722);
+    var Z = (R * 0.0193 + G * 0.1192 + B * 0.9505) / 1.08883;
+
+    var f = function (t) { return t > 0.008856 ? Math.cbrt(t) : (7.787 * t + 16 / 116); };
+    var fx = f(X), fy = f(Y), fz = f(Z);
+    return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
+  }
+
+  function makeColor(p) {
+    var rgb = hexToRgb(p.hex);
+    return { name: p.name, en: p.en, hex: p.hex, lab: rgbToLab(rgb[0], rgb[1], rgb[2]) };
+  }
+
+  /* Score 0-100: how much of the photo matches the color. */
+  function scoreImage(img, targetLab) {
+    var canvas = document.createElement('canvas');
+    canvas.width = MICRO;
+    canvas.height = MICRO;
+    var ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+    var s = Math.min(img.width, img.height);
+    var sx = (img.width - s) / 2;
+    var sy = (img.height - s) / 2;
+    ctx.drawImage(img, sx, sy, s, s, 0, 0, MICRO, MICRO);
+
+    var d = ctx.getImageData(0, 0, MICRO, MICRO).data;
+    var total = 0;
+    var limit = 2 * SIGMA * SIGMA;
+    var step = 4; /* use every pixel */
+
+    for (var i = 0; i < d.length; i += step) {
+      var lab = rgbToLab(d[i], d[i + 1], d[i + 2]);
+      var dl = lab[0] - targetLab[0];
+      var da = lab[1] - targetLab[1];
+      var db = lab[2] - targetLab[2];
+      var de2 = dl * dl + da * da + db * db;
+      total += Math.exp(-de2 / limit);
+    }
+
+    var count = MICRO * MICRO;
+    var score = Math.round(100 * total / count);
+    return Math.max(1, Math.min(100, score));
+  }
+
+  function makeThumb(img) {
+    var canvas = document.createElement('canvas');
+    canvas.width = THUMB;
+    canvas.height = THUMB;
+    var ctx = canvas.getContext('2d');
+    var s = Math.min(img.width, img.height);
+    ctx.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, THUMB, THUMB);
+    return canvas.toDataURL('image/jpeg', 0.8);
+  }
+
+  function loadImage(src) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      img.onload = function () { resolve(img); };
+      img.onerror = reject;
+      img.src = src;
+    });
+  }
+
+  function readFile(file) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function () { resolve(reader.result); };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  /* ---------- Screen 1: players ---------- */
+  $('playerGrid').addEventListener('click', function (e) {
+    var btn = e.target.closest('.player-btn');
+    if (!btn) { return; }
+    state.players = parseInt(btn.dataset.count, 10);
+    vibrate(15);
+    enterShakeScreen();
+  });
+
+  /* ---------- Screen 2: shake ---------- */
+  var motionHandler = null;
+  var lastMag = null;
+  var hits = [];
+  var shakeRunning = false;
+  var noMotionTimer = null;
+
+  function setShakeState(text) {
+    $('shakeState').textContent = text;
+  }
+
+  function stopShake() {
+    if (motionHandler) {
+      window.removeEventListener('devicemotion', motionHandler);
+      motionHandler = null;
+    }
+    shakeRunning = false;
+    clearTimeout(noMotionTimer);
+  }
+
+  function onMotion(e) {
+    var a = e.accelerationIncludingGravity || e.acceleration;
+    if (!a || a.x === null) { return; }
+    var mag = Math.sqrt(a.x * a.x + a.y * a.y + a.z * a.z);
+    if (lastMag === null) { lastMag = mag; return; }
+    var delta = Math.abs(mag - lastMag);
+    lastMag = mag;
+    if (delta < 10) { return; }
+    var now = performance.now();
+    hits = hits.filter(function (t) { return now - t < 1200; });
+    hits.push(now);
+    if (hits.length >= 3) {
+      stopShake();
+      vibrate([30, 40, 30]);
+      pickColor();
+    }
+  }
+
+  function startShakeDetection() {
+    if (shakeRunning) { return; }
+    stopShake();
+    lastMag = null;
+    hits = [];
+    shakeRunning = true;
+    motionHandler = onMotion;
+    window.addEventListener('devicemotion', motionHandler);
+    $('startShakeBtn').hidden = true;
+    setShakeState('Ab phone ko zor se hilao…');
+    noMotionTimer = setTimeout(function () {
+      if (shakeRunning) {
+        setShakeState('Motion nahi mila. Neeche tap karke color lo.');
+      }
+    }, 5000);
+  }
+
+  async function requestShake() {
+    var DME = window.DeviceMotionEvent;
+    if (DME && typeof DME.requestPermission === 'function') {
+      try {
+        var res = await DME.requestPermission();
+        if (res !== 'granted') {
+          setShakeState('Motion ki ijazat nahi mili. Tap karke color lo.');
+          return;
+        }
+      } catch (err) {
+        setShakeState('Motion ki ijazat nahi mili. Tap karke color lo.');
+        return;
+      }
+    }
+    startShakeDetection();
+  }
+
+  function enterShakeScreen() {
+    stopShake();
+    $('startShakeBtn').hidden = false;
+    setShakeState('Shake shuru karne ke liye neeche button dabao.');
+    show('shake');
+  }
+
+  $('startShakeBtn').addEventListener('click', requestShake);
+
+  $('pickManuallyBtn').addEventListener('click', function () {
+    stopShake();
+    pickColor();
+  });
+
+  /* ---------- Color pick ---------- */
+  function pickColor() {
+    var pool = PALETTE.filter(function (p) { return !state.lastColor || p.hex !== state.lastColor.hex; });
+    var pick = pool[Math.floor(Math.random() * pool.length)];
+    state.color = makeColor(pick);
+    state.lastColor = state.color;
+    showColor();
+  }
+
+  function showColor() {
+    var c = state.color;
+    $('colorSwatch').style.background = c.hex;
+    $('colorName').textContent = c.name + ' · ' + c.en;
+
+    var rgb = hexToRgb(c.hex);
+    var bright = (rgb[0] * 299 + rgb[1] * 587 + rgb[2] * 114) / 1000;
+    var ink = bright > 150 ? '#141018' : '#ffffff';
+    $('colorName').style.color = ink;
+    $('colorHex').style.color = ink;
+    $('colorHex').textContent = c.hex.toUpperCase();
+
+    show('color');
+  }
+
+  $('reshakeBtn').addEventListener('click', function () {
+    enterShakeScreen();
+  });
+
+  /* ---------- Timer ---------- */
+  var pickerOpen = false;
+
+  function fmtTime(ms) {
+    var s = Math.ceil(ms / 1000);
+    var m = Math.floor(s / 60);
+    var r = s % 60;
+    return m + ':' + (r < 10 ? '0' + r : r);
+  }
+
+  function updateTimerUI() {
+    var total = state.timeLimit * 1000;
+    var left = state.timeUp ? 0 : Math.max(0, state.deadline - Date.now());
+    $('timerFill').style.width = Math.max(0, Math.min(100, (left / total) * 100)) + '%';
+    $('timerText').textContent = state.timeUp ? 'Khatam' : fmtTime(left);
+    $('timerBar').classList.toggle('warn', !state.timeUp && left <= 10000);
+    $('timerBar').classList.toggle('done', state.timeUp);
+    if (cameraOpen) {
+      $('camTimer').textContent = state.timeUp ? 'Khatam' : fmtTime(left);
+    }
+  }
+
+  function tickTimer() {
+    var left = state.deadline - Date.now();
+    if (left <= 0) {
+      updateTimerUI();
+      onTimeUp();
+      return;
+    }
+    var wasWarn = $('timerBar').classList.contains('warn');
+    updateTimerUI();
+    if (!wasWarn && left <= 10000) { vibrate(30); }
+  }
+
+  function stopTimer() {
+    clearInterval(state.timer);
+    state.timer = null;
+    pickerOpen = false;
+  }
+
+  function startTurnTimer() {
+    stopTimer();
+    state.timeUp = false;
+    state.pausedLeft = 0;
+    state.deadline = Date.now() + state.timeLimit * 1000;
+    updateTimerUI();
+    state.timer = setInterval(tickTimer, 200);
+  }
+
+  function pauseTimer() {
+    if (!state.timer) { return; }
+    clearInterval(state.timer);
+    state.timer = null;
+    state.pausedLeft = Math.max(0, state.deadline - Date.now());
+  }
+
+  function resumeTimer() {
+    if (state.timer || state.timeUp) { return; }
+    state.deadline = Date.now() + (state.pausedLeft || 0);
+    state.timer = setInterval(tickTimer, 200);
+    tickTimer();
+  }
+
+  function onTimeUp() {
+    if (cameraOpen) { closeCamera(); }
+    stopTimer();
+    state.timeUp = true;
+    updateTimerUI();
+    vibrate([60, 50, 60, 50, 120]);
+    renderTurn();
+  }
+
+  $('timerPick').addEventListener('click', function (e) {
+    var seg = e.target.closest('.seg');
+    if (!seg) { return; }
+    state.timeLimit = parseInt(seg.dataset.sec, 10);
+    Array.prototype.forEach.call($('timerPick').querySelectorAll('.seg'), function (b) {
+      b.classList.toggle('is-on', b === seg);
+    });
+    vibrate(10);
+  });
+
+  /* ---------- Screen 4: turns ---------- */
+  function startTurns() {
+    state.photos = new Array(state.players).fill(null);
+    state.turn = 0;
+    state.timeUp = false;
+    renderTurn();
+    show('turn');
+    startTurnTimer();
+  }
+
+  function renderTurn() {
+    var n = state.turn + 1;
+    $('turnProgress').textContent = 'Player ' + n + ' / ' + state.players;
+    $('turnTitle').textContent = 'Player ' + n + ' ki baari';
+    $('turnSub').textContent = 'Phone Player ' + n + ' ko do. Is rang ki cheez dhoondo, phir tasveer lo.';
+    $('turnColorChip').style.background = state.color.hex;
+    $('turnColorChip').textContent = state.color.name;
+
+    var photo = state.photos[state.turn];
+    var shot = $('shotArea');
+    if (photo) {
+      shot.classList.add('filled');
+      shot.innerHTML = '<img alt="Player photo" src="' + photo.thumb + '">';
+    } else {
+      shot.classList.remove('filled');
+      shot.innerHTML = '<div class="shot-empty"><span class="shot-emoji">📷</span><span>Abhi koi tasveer nahi</span></div>';
+    }
+
+    if (state.timeUp) {
+      $('shootBtn').disabled = true;
+      $('shootBtn').textContent = 'Waqt khatam';
+      $('nextBtn').hidden = false;
+    } else {
+      $('shootBtn').disabled = false;
+      $('shootBtn').textContent = photo ? 'Dobara tasveer lo' : 'Tasveer lo';
+      $('nextBtn').hidden = !photo;
+    }
+
+    var last = state.turn === state.players - 1;
+    $('nextBtn').textContent = last ? 'Save aur natija dekho' : 'Save aur agla player';
+    $('endEarlyBtn').hidden = state.turn === 0 && !state.photos.some(Boolean);
+  }
+
+  $('beginTurnsBtn').addEventListener('click', startTurns);
+
+  $('shootBtn').addEventListener('click', function () {
+    if (state.timeUp) { return; }
+    openCamera();
+  });
+
+  window.addEventListener('focus', function () {
+    if (!pickerOpen) { return; }
+    pickerOpen = false;
+    resumeTimer();
+  });
+
+  function commitPhoto(score, thumb) {
+    state.photos[state.turn] = { score: score, thumb: thumb };
+    vibrate(20);
+    pickerOpen = false;
+    resumeTimer();
+    $('shootBtn').disabled = false;
+    renderTurn();
+  }
+
+  /* Camera app fallback: only used when the live camera cannot start. */
+  $('photoInput').addEventListener('change', async function (e) {
+    var file = e.target.files && e.target.files[0];
+    pickerOpen = false;
+    if (!file) {
+      resumeTimer();
+      return;
+    }
+    $('shootBtn').disabled = true;
+    $('shootBtn').textContent = 'Tasveer check ho rahi hai…';
+    try {
+      var dataUrl = await readFile(file);
+      var img = await loadImage(dataUrl);
+      commitPhoto(scoreImage(img, state.color.lab), makeThumb(img));
+    } catch (err) {
+      $('shootBtn').disabled = false;
+      alert('Tasveer nahi padhi ja saki. Dobara koshish karo.');
+      resumeTimer();
+      renderTurn();
+    }
+  });
+
+  /* ---------- In-app camera (no gallery, direct click) ---------- */
+  var cameraStream = null;
+  var cameraOpen = false;
+
+  function stopStream() {
+    if (!cameraStream) { return; }
+    cameraStream.getTracks().forEach(function (t) { t.stop(); });
+    cameraStream = null;
+  }
+
+  function openCamera() {
+    var md = navigator.mediaDevices;
+    if (!md || !md.getUserMedia) {
+      openFallbackPicker();
+      return;
+    }
+    md.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false })
+      .then(function (stream) {
+        cameraStream = stream;
+        var video = $('cameraVideo');
+        video.srcObject = stream;
+        var playing = video.play();
+        if (playing && playing.catch) { playing.catch(function () {}); }
+        cameraOpen = true;
+        $('camera').hidden = false;
+        updateTimerUI();
+      })
+      .catch(function () {
+        openFallbackPicker();
+      });
+  }
+
+  function closeCamera() {
+    stopStream();
+    cameraOpen = false;
+    $('camera').hidden = true;
+    var video = $('cameraVideo');
+    if (video) { video.srcObject = null; }
+  }
+
+  function openFallbackPicker() {
+    pickerOpen = true;
+    pauseTimer();
+    $('photoInput').value = '';
+    $('photoInput').click();
+  }
+
+  function grabFrame() {
+    var video = $('cameraVideo');
+    var w = video.videoWidth;
+    var h = video.videoHeight;
+    if (!w || !h) { return null; }
+    var side = Math.min(w, h);
+    var out = Math.min(1024, side);
+    var canvas = document.createElement('canvas');
+    canvas.width = out;
+    canvas.height = out;
+    canvas.getContext('2d').drawImage(video, (w - side) / 2, (h - side) / 2, side, side, 0, 0, out, out);
+    return canvas;
+  }
+
+  $('shutter').addEventListener('click', function () {
+    if (state.timeUp) {
+      closeCamera();
+      return;
+    }
+    var frame = grabFrame();
+    closeCamera();
+    if (!frame) {
+      renderTurn();
+      return;
+    }
+    commitPhoto(scoreImage(frame, state.color.lab), makeThumb(frame));
+  });
+
+  $('camClose').addEventListener('click', function () {
+    closeCamera();
+    renderTurn();
+  });
+
+  window.addEventListener('pagehide', closeCamera);
+
+  $('nextBtn').addEventListener('click', function () {
+    if (state.turn < state.players - 1) {
+      stopTimer();
+      state.turn += 1;
+      state.timeUp = false;
+      renderTurn();
+      startTurnTimer();
+    } else {
+      showResult();
+    }
+  });
+
+  $('endEarlyBtn').addEventListener('click', showResult);
+
+  /* ---------- Screen 5: result ---------- */
+  function showResult() {
+    stopTimer();
+    var entries = [];
+    state.photos.forEach(function (p, i) {
+      if (p) { entries.push({ player: i + 1, score: p.score, thumb: p.thumb }); }
+    });
+
+    if (!entries.length) {
+      alert('Kisi player ne tasveer nahi li. Dobara koshish karo.');
+      show('players');
+      return;
+    }
+
+    entries.sort(function (a, b) { return b.score - a.score; });
+
+    var best = entries[0];
+    var tie = entries.length > 1 && entries[0].score === entries[1].score;
+
+    $('winnerCard').innerHTML =
+      '<div class="wc-photo"><img alt="Winner photo" src="' + best.thumb + '"></div>' +
+      '<div class="wc-info">' +
+        '<p class="wc-label">' + (tie ? 'Barabar' : '🏆 Winner') + '</p>' +
+        '<p class="wc-name">Player ' + best.player + '</p>' +
+        '<p class="wc-score">' + state.color.name + ' se match: ' + best.score + '%</p>' +
+      '</div>';
+
+    var rank = '';
+    entries.forEach(function (e, i) {
+      rank +=
+        '<div class="rank-row' + (i === 0 && !tie ? ' top' : '') + '">' +
+          '<span class="rank-pos">' + (i + 1) + '</span>' +
+          '<span class="rank-thumb"><img alt="Player ' + e.player + '" src="' + e.thumb + '"></span>' +
+          '<span class="rank-main">' +
+            '<span class="rank-name">Player ' + e.player + '</span>' +
+            '<span class="bar"><i data-w="' + e.score + '"></i></span>' +
+          '</span>' +
+          '<span class="rank-score">' + e.score + '%</span>' +
+        '</div>';
+    });
+    $('ranking').innerHTML = rank;
+
+    show('result');
+
+    requestAnimationFrame(function () {
+      var bars = $('ranking').querySelectorAll('.bar > i');
+      for (var i = 0; i < bars.length; i++) {
+        bars[i].style.width = bars[i].dataset.w + '%';
+      }
+    });
+  }
+
+  $('againBtn').addEventListener('click', function () {
+    stopTimer();
+    state.photos = [];
+    enterShakeScreen();
+  });
+
+  $('newGameBtn').addEventListener('click', function () {
+    stopShake();
+    stopTimer();
+    state.photos = [];
+    state.color = null;
+    state.lastColor = null;
+    show('players');
+  });
+
+  /* ---------- Service worker ---------- */
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () { /* offline cache is optional */ });
+    });
+  }
+})();
