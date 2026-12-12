@@ -433,8 +433,7 @@
   $('shootBtn').addEventListener('click', function () {
     if (state.timeUp) { return; }
     clearTimeout(autoResultTimer);
-    /* Resume the shared timer so this player has time to shoot. */
-    resumeTimer();
+    /* Open the camera; the timer pauses while framing/capturing. */
     openCamera();
   });
 
@@ -494,6 +493,8 @@
   }
 
   function openCamera() {
+    /* Pause the shared timer while the camera is open. */
+    pauseTimer();
     var md = navigator.mediaDevices;
     if (!md || !md.getUserMedia) {
       openFallbackPicker();
@@ -513,6 +514,10 @@
 
         var markReady = function () {
           if (!$('shutter').disabled) { return; }
+          if (!video.videoWidth) {
+            setTimeout(markReady, 200);
+            return;
+          }
           $('shutter').disabled = false;
           if (hint) { hint.textContent = 'Frame the object, then tap the shutter'; }
           var playing = video.play();
@@ -577,6 +582,8 @@
 
   $('camClose').addEventListener('click', function () {
     closeCamera();
+    /* Resume the shared timer if the user cancelled the shot. */
+    resumeTimer();
     renderTurn();
   });
 
