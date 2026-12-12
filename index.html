@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="ur">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#101222">
-<meta name="description" content="Rang Talash - color dhoondo aur jeet jao.">
+<meta name="description" content="Rang Talash - find the color and win.">
 <title>Rang Talash</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -22,50 +22,50 @@
     <div class="brand">
       <div class="logo">🎨</div>
       <h1>Rang Talash</h1>
-      <p class="tagline">Color dhoondo. Tasveer lo. Jeet jao.</p>
+      <p class="tagline">Find the color. Take a photo. Win.</p>
     </div>
-    <h2 class="q">Kitne players khelenge?</h2>
+    <h2 class="q">How many players?</h2>
     <div class="player-grid" id="playerGrid">
       <button class="player-btn" data-count="2"><span class="num">2</span><span class="lbl">Players</span></button>
       <button class="player-btn" data-count="4"><span class="num">4</span><span class="lbl">Players</span></button>
       <button class="player-btn" data-count="6"><span class="num">6</span><span class="lbl">Players</span></button>
       <button class="player-btn" data-count="8"><span class="num">8</span><span class="lbl">Players</span></button>
     </div>
-    <p class="hint">Sab ek hi phone par khelenge. Har player baari se tasveer lega — phone usay do.</p>
+    <p class="hint">Everyone plays on one phone. Each player takes a turn — pass the phone.</p>
   </section>
 
   <!-- 2. Shake -->
   <section id="screen-shake" class="screen">
     <p class="step">Step 1</p>
-    <h2>Phone ko hilao</h2>
-    <p class="sub">Hilane par ek random color aayega.</p>
+    <h2>Shake the phone</h2>
+    <p class="sub">Shaking picks a random color.</p>
     <div class="shake-stage">
       <div class="shake-icon" id="shakeIcon">📱</div>
       <div class="shake-ring"></div>
     </div>
-    <p class="shake-state" id="shakeState">Shake shuru karne ke liye neeche button dabao.</p>
-    <button class="btn primary" id="startShakeBtn">Shake shuru karo</button>
-    <button class="btn ghost" id="pickManuallyBtn">Ya tap karke color lo</button>
+    <p class="shake-state" id="shakeState">Press the button below to start shaking.</p>
+    <button class="btn primary" id="startShakeBtn">Start shaking</button>
+    <button class="btn ghost" id="pickManuallyBtn">Or tap to pick a color</button>
   </section>
 
   <!-- 3. Color chosen -->
   <section id="screen-color" class="screen">
     <p class="step">Step 2</p>
-    <h2>Aapka rang</h2>
+    <h2>Your color</h2>
     <div class="color-swatch" id="colorSwatch">
       <span class="swatch-name" id="colorName">—</span>
       <span class="swatch-hex" id="colorHex">#000000</span>
     </div>
-    <p class="sub">Har player is rang ki koi cheez dhoonde aur us ki tasveer le.</p>
-    <p class="pick-label">Har player ko kitna waqt milega?</p>
+    <p class="sub">Every player finds something in this color and takes a photo.</p>
+    <p class="pick-label">How much time per player?</p>
     <div class="timer-pick" id="timerPick" role="group" aria-label="Waqt">
       <button class="seg" data-sec="30">30s</button>
       <button class="seg" data-sec="60">1 min</button>
       <button class="seg is-on" data-sec="120">2 min</button>
       <button class="seg" data-sec="180">3 min</button>
     </div>
-    <button class="btn primary" id="beginTurnsBtn">Khel shuru karo</button>
-    <button class="btn ghost" id="reshakeBtn">Dobara shake karo</button>
+    <button class="btn primary" id="beginTurnsBtn">Start game</button>
+    <button class="btn ghost" id="reshakeBtn">Shake again</button>
   </section>
 
   <!-- 4. Turns -->
@@ -75,7 +75,7 @@
       <span class="chip" id="turnColorChip">—</span>
     </div>
     <h2 id="turnTitle">Player 1 ki baari</h2>
-    <p class="sub" id="turnSub">Phone Player 1 ko do. Is rang ki cheez dhoondo, phir tasveer lo.</p>
+    <p class="sub" id="turnSub">Hand the phone to Player 1. Find something in this color, then take a photo.</p>
     <div class="timer-bar" id="timerBar">
       <span class="timer-track"><i id="timerFill"></i></span>
       <span class="timer-text" id="timerText">2:00</span>
@@ -83,22 +83,22 @@
     <div class="shot" id="shotArea">
       <div class="shot-empty">
         <span class="shot-emoji">📷</span>
-        <span>Abhi koi tasveer nahi</span>
+        <span>No photo yet</span>
       </div>
     </div>
-    <button class="btn primary" id="shootBtn">Tasveer lo</button>
-    <button class="btn" id="nextBtn" hidden>Save aur agla player</button>
-    <button class="btn ghost" id="endEarlyBtn" hidden>Ab result dekho</button>
+    <button class="btn primary" id="shootBtn">Take photo</button>
+    <button class="btn" id="nextBtn" hidden>Save and next player</button>
+    <button class="btn ghost" id="endEarlyBtn" hidden>Show result now</button>
     <input type="file" id="photoInput" accept="image/*" capture="environment" hidden>
   </section>
 
   <!-- 5. Result -->
   <section id="screen-result" class="screen">
-    <p class="step">Natija</p>
+    <p class="step">Result</p>
     <div id="winnerCard" class="winner-card"></div>
     <div id="ranking" class="ranking"></div>
-    <button class="btn primary" id="againBtn">Naya color, wahi players</button>
-    <button class="btn ghost" id="newGameBtn">Naya game</button>
+    <button class="btn primary" id="againBtn">New color, same players</button>
+    <button class="btn ghost" id="newGameBtn">New game</button>
   </section>
 
 </div>
@@ -112,7 +112,7 @@
     <span class="cam-timer" id="camTimer">2:00</span>
   </div>
   <div class="camera-bottom">
-    <p class="cam-hint">Cheez ko frame mein rakho, phir shutter dabao</p>
+    <p class="cam-hint">Frame the object, then tap the shutter</p>
     <button class="shutter" id="shutter" aria-label="Tasveer lo"></button>
   </div>
 </div>

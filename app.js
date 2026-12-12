@@ -233,10 +233,10 @@
     motionHandler = onMotion;
     window.addEventListener('devicemotion', motionHandler);
     $('startShakeBtn').hidden = true;
-    setShakeState('Ab phone ko zor se hilao…');
+    setShakeState('Now shake the phone hard…');
     noMotionTimer = setTimeout(function () {
       if (shakeRunning) {
-        setShakeState('Motion nahi mila. Neeche tap karke color lo.');
+        setShakeState('No motion detected. Tap below to pick a color.');
       }
     }, 5000);
   }
@@ -247,7 +247,7 @@
       try {
         var res = await DME.requestPermission();
         if (res !== 'granted') {
-          setShakeState('Motion ki ijazat nahi mili. Tap karke color lo.');
+          setShakeState('Motion permission not granted. Tap to pick a color.');
           return;
         }
       } catch (err) {
@@ -261,7 +261,7 @@
   function enterShakeScreen() {
     stopShake();
     $('startShakeBtn').hidden = false;
-    setShakeState('Shake shuru karne ke liye neeche button dabao.');
+    setShakeState('Press the button below to start shaking.');
     show('shake');
   }
 
@@ -284,7 +284,7 @@
   function showColor() {
     var c = state.color;
     $('colorSwatch').style.background = c.hex;
-    $('colorName').textContent = c.name + ' · ' + c.en;
+    $('colorName').textContent = c.en;
 
     var rgb = hexToRgb(c.hex);
     var bright = (rgb[0] * 299 + rgb[1] * 587 + rgb[2] * 114) / 1000;
@@ -314,11 +314,11 @@
     var total = state.timeLimit * 1000;
     var left = state.timeUp ? 0 : Math.max(0, state.deadline - Date.now());
     $('timerFill').style.width = Math.max(0, Math.min(100, (left / total) * 100)) + '%';
-    $('timerText').textContent = state.timeUp ? 'Khatam' : fmtTime(left);
+    $('timerText').textContent = state.timeUp ? 'Time up' : fmtTime(left);
     $('timerBar').classList.toggle('warn', !state.timeUp && left <= 10000);
     $('timerBar').classList.toggle('done', state.timeUp);
     if (cameraOpen) {
-      $('camTimer').textContent = state.timeUp ? 'Khatam' : fmtTime(left);
+      $('camTimer').textContent = state.timeUp ? 'Time up' : fmtTime(left);
     }
   }
 
@@ -395,10 +395,10 @@
   function renderTurn() {
     var n = state.turn + 1;
     $('turnProgress').textContent = 'Player ' + n + ' / ' + state.players;
-    $('turnTitle').textContent = 'Player ' + n + ' ki baari';
-    $('turnSub').textContent = 'Phone Player ' + n + ' ko do. Is rang ki cheez dhoondo, phir tasveer lo.';
+    $('turnTitle').textContent = 'Player ' + n + ' turn';
+    $('turnSub').textContent = 'Hand the phone to Player ' + n + '. Find something in this color, then take a photo.';
     $('turnColorChip').style.background = state.color.hex;
-    $('turnColorChip').textContent = state.color.name;
+    $('turnColorChip').textContent = state.color.en;
 
     var photo = state.photos[state.turn];
     var shot = $('shotArea');
@@ -407,21 +407,21 @@
       shot.innerHTML = '<img alt="Player photo" src="' + photo.thumb + '">';
     } else {
       shot.classList.remove('filled');
-      shot.innerHTML = '<div class="shot-empty"><span class="shot-emoji">📷</span><span>Abhi koi tasveer nahi</span></div>';
+      shot.innerHTML = '<div class="shot-empty"><span class="shot-emoji">📷</span><span>No photo yet</span></div>';
     }
 
     if (state.timeUp) {
       $('shootBtn').disabled = true;
-      $('shootBtn').textContent = 'Waqt khatam';
+      $('shootBtn').textContent = 'Time up';
       $('nextBtn').hidden = false;
     } else {
       $('shootBtn').disabled = false;
-      $('shootBtn').textContent = photo ? 'Dobara tasveer lo' : 'Tasveer lo';
+      $('shootBtn').textContent = photo ? 'Retake photo' : 'Take photo';
       $('nextBtn').hidden = !photo;
     }
 
     var last = state.turn === state.players - 1;
-    $('nextBtn').textContent = last ? 'Save aur natija dekho' : 'Save aur agla player';
+    $('nextBtn').textContent = last ? 'Save and show result' : 'Save and next player';
     $('nextBtn').classList.toggle('is-result', last);
     $('endEarlyBtn').hidden = state.turn === 0 && !state.photos.some(Boolean);
   }
@@ -462,14 +462,14 @@
       return;
     }
     $('shootBtn').disabled = true;
-    $('shootBtn').textContent = 'Tasveer check ho rahi hai…';
+    $('shootBtn').textContent = 'Checking photo…';
     try {
       var dataUrl = await readFile(file);
       var img = await loadImage(dataUrl);
       commitPhoto(scoreImage(img, state.color.lab), makeThumb(img));
     } catch (err) {
       $('shootBtn').disabled = false;
-      alert('Tasveer nahi padhi ja saki. Dobara koshish karo.');
+      alert('Could not read the photo. Try again.');
       resumeTimer();
       renderTurn();
     }
@@ -500,14 +500,14 @@
         cameraOpen = true;
         $('shutter').disabled = true;
         var hint = document.querySelector('.cam-hint');
-        if (hint) { hint.textContent = 'Camera tayyar ho rahi hai…'; }
+        if (hint) { hint.textContent = 'Preparing camera…'; }
         $('camera').hidden = false;
         updateTimerUI();
 
         var markReady = function () {
           if (!$('shutter').disabled) { return; }
           $('shutter').disabled = false;
-          if (hint) { hint.textContent = 'Cheez ko frame mein rakho, phir shutter dabao'; }
+          if (hint) { hint.textContent = 'Frame the object, then tap the shutter'; }
           var playing = video.play();
           if (playing && playing.catch) { playing.catch(function () {}); }
         };
@@ -601,7 +601,7 @@
     });
 
     if (!entries.length) {
-      alert('Kisi player ne tasveer nahi li. Dobara koshish karo.');
+      alert('No player took a photo. Try again.');
       show('players');
       return;
     }
@@ -614,9 +614,9 @@
     $('winnerCard').innerHTML =
       '<div class="wc-photo"><img alt="Winner photo" src="' + best.thumb + '"></div>' +
       '<div class="wc-info">' +
-        '<p class="wc-label">' + (tie ? 'Barabar' : '🏆 Winner') + '</p>' +
+        '<p class="wc-label">' + (tie ? 'Tie' : '🏆 Winner') + '</p>' +
         '<p class="wc-name">Player ' + best.player + '</p>' +
-        '<p class="wc-score">' + state.color.name + ' se match: ' + best.score + '%</p>' +
+        '<p class="wc-score">' + state.color.en + ' match: ' + best.score + '%</p>' +
       '</div>';
 
     var rank = '';
