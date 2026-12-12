@@ -1,7 +1,7 @@
 {
-  "name": "Rang Talash",
-  "short_name": "Rang Talash",
-  "description": "Color dhoondo, tasveer lo, jeet jao.",
+  "name": "Mismatch",
+  "short_name": "Mismatch",
+  "description": "Find the color, take a photo, win.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

@@ -1,4 +1,4 @@
-/* Rang Talash - color hunt game */
+/* Mismatch - color hunt game */
 (function () {
   'use strict';
 
