@@ -1,4 +1,4 @@
-const CACHE = 'mismatch-v4';
+const CACHE = 'mismatch-v8';
 const FILES = ['./', './index.html', './styles.css', './app.js', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', (e) => {
@@ -17,9 +17,18 @@ self.addEventListener('activate', (e) => {
   );
 });
 
+/* Network first, so a new app.js shows up right away. Cache is the offline fallback. */
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') { return; }
   e.respondWith(
-    caches.match(e.request).then((hit) => hit || fetch(e.request).catch(() => caches.match('./index.html')))
+    fetch(e.request)
+      .then((res) => {
+        if (res && res.ok && e.request.url.indexOf(self.location.origin) === 0) {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(e.request, copy)).catch(() => {});
+        }
+        return res;
+      })
+      .catch(() => caches.match(e.request).then((hit) => hit || caches.match('./index.html')))
   );
 });

@@ -14,7 +14,8 @@
     { name: 'Bhoora', en: 'Brown',  hex: '#8a5a30' }
   ];
 
-  var SIGMA = 17;      /* color tolerance for match */
+  var SIGMA = 22;      /* color tolerance for match */
+  var MIN_MATCH = 5;   /* below this the photo does not count as a match */
   var MICRO = 96;      /* analysis resolution */
   var THUMB = 420;     /* saved photo size */
 
@@ -38,11 +39,12 @@
     shake: $('screen-shake'),
     color: $('screen-color'),
     turn: $('screen-turn'),
+    shoot: $('screen-shoot'),
     result: $('screen-result')
   };
 
   /* Screen order: used to pick the slide direction (iPhone push / pop). */
-  var ORDER = { players: 0, shake: 1, color: 2, turn: 3, result: 4 };
+  var ORDER = { players: 0, shake: 1, color: 2, turn: 3, shoot: 4, result: 5 };
   var currentKey = 'players';
   var animTimer = null;
 
@@ -66,8 +68,13 @@
     currentKey = name;
 
     clearTimeout(animTimer);
-    clearAnim(prev);
-    clearAnim(next);
+    /* Clean every other screen, so a fast tap sequence cannot leave one stuck on top. */
+    Object.keys(screens).forEach(function (k) {
+      var el = screens[k];
+      if (el === prev || el === next) { clearAnim(el); return; }
+      clearAnim(el);
+      el.classList.remove('active');
+    });
 
     if (reduceMotion()) {
       Object.keys(screens).forEach(function (k) {
@@ -145,8 +152,9 @@
     }
 
     var count = MICRO * MICRO;
-    var score = Math.round(100 * total / count);
-    return Math.max(1, Math.min(100, score));
+    var score = Math.min(100, 100 * total / count);
+    /* Keep one decimal, so two different photos rarely land on the same score. */
+    return Math.round(score * 10) / 10;
   }
 
   function makeThumb(img) {
@@ -313,12 +321,13 @@
   function updateTimerUI() {
     var total = state.timeLimit * 1000;
     var left = state.timeUp ? 0 : Math.max(0, state.deadline - Date.now());
-    $('timerFill').style.width = Math.max(0, Math.min(100, (left / total) * 100)) + '%';
+    var pct = Math.max(0, Math.min(100, (left / total) * 100));
+    var dial = $('dialTimer');
+    dial.style.setProperty('--p', pct);
+    dial.classList.toggle('warn', !state.timeUp && left <= 10000);
     $('timerText').textContent = state.timeUp ? 'Time up' : fmtTime(left);
-    $('timerBar').classList.toggle('warn', !state.timeUp && left <= 10000);
-    $('timerBar').classList.toggle('done', state.timeUp);
     if (cameraOpen) {
-      $('camTimer').textContent = state.timeUp ? 'Time up' : fmtTime(left);
+      $('camTimer').textContent = state.timeUp ? 'Timer stopped' : fmtTime(left);
     }
   }
 
@@ -329,7 +338,7 @@
       onTimeUp();
       return;
     }
-    var wasWarn = $('timerBar').classList.contains('warn');
+    var wasWarn = $('dialTimer').classList.contains('warn');
     updateTimerUI();
     if (!wasWarn && left <= 10000) { vibrate(30); }
   }
@@ -370,6 +379,8 @@
     updateTimerUI();
     vibrate([60, 50, 60, 50, 120]);
     renderTurn();
+    renderShoot();
+    show('shoot');
   }
 
   $('timerPick').addEventListener('click', function (e) {
@@ -388,17 +399,30 @@
     state.turn = 0;
     state.timeUp = false;
     renderTurn();
+    renderShoot();
     show('turn');
     startTurnTimer();
   }
 
+  /* Turn screen: only the running circle timer and the Stop button. */
   function renderTurn() {
     var n = state.turn + 1;
     $('turnProgress').textContent = 'Player ' + n + ' / ' + state.players;
     $('turnTitle').textContent = 'Player ' + n + ' turn';
-    $('turnSub').textContent = 'Hand the phone to Player ' + n + '. Find something in this color, then take a photo.';
+    $('turnSub').textContent = 'Find something in this color. Then tap Stop.';
     $('turnColorChip').style.background = state.color.hex;
     $('turnColorChip').textContent = state.color.en;
+    $('stopTimerBtn').hidden = state.timeUp;
+  }
+
+  /* Photo screen: shown only after the timer stops. */
+  function renderShoot() {
+    var n = state.turn + 1;
+    $('shootProgress').textContent = 'Player ' + n + ' / ' + state.players;
+    $('shootColorChip').style.background = state.color.hex;
+    $('shootColorChip').textContent = state.color.en;
+    $('shootTitle').textContent = 'Player ' + n + ' photo';
+    $('shootSub').textContent = 'Find something in this color. Then take a photo.';
 
     var photo = state.photos[state.turn];
     var shot = $('shotArea');
@@ -410,28 +434,34 @@
       shot.innerHTML = '<div class="shot-empty"><span class="shot-emoji">📷</span><span>No photo yet</span></div>';
     }
 
+    /* Photo is allowed only after the timer stops (time up or stopped by hand). */
     if (state.timeUp) {
-      $('shootBtn').disabled = true;
-      $('shootBtn').textContent = 'Time up';
-      $('nextBtn').hidden = false;
-    } else {
       $('shootBtn').disabled = false;
       $('shootBtn').textContent = photo ? 'Retake photo' : 'Take photo';
-      $('nextBtn').hidden = !photo;
+    } else {
+      $('shootBtn').disabled = true;
+      $('shootBtn').textContent = 'Stop the timer first';
     }
+    $('nextBtn').hidden = !photo;
 
     var last = state.turn === state.players - 1;
     $('nextBtn').textContent = last ? 'Save and show result' : 'Save and next player';
     $('nextBtn').classList.toggle('is-result', last);
     $('nextBtn').disabled = false;
     $('endEarlyBtn').disabled = false;
-    $('endEarlyBtn').hidden = state.turn === 0 && !state.photos.some(Boolean);
+    $('endEarlyBtn').hidden = !state.photos.some(Boolean);
   }
 
   $('beginTurnsBtn').addEventListener('click', startTurns);
 
-  $('shootBtn').addEventListener('click', function () {
+  $('stopTimerBtn').addEventListener('click', function () {
     if (state.timeUp) { return; }
+    vibrate(20);
+    onTimeUp();
+  });
+
+  $('shootBtn').addEventListener('click', function () {
+    if (!state.timeUp) { return; }
     clearTimeout(autoResultTimer);
     /* Open the camera; the timer pauses while framing/capturing. */
     openCamera();
@@ -450,7 +480,7 @@
     /* Stop the shared timer while the photo uploads. */
     pauseTimer();
     $('shootBtn').disabled = false;
-    renderTurn();
+    renderShoot();
     clearTimeout(autoResultTimer);
     if (state.turn === state.players - 1) {
       autoResultTimer = setTimeout(showResult, 2500);
@@ -477,7 +507,7 @@
       $('shootBtn').disabled = false;
       alert('Could not read the photo. Try again.');
       resumeTimer();
-      renderTurn();
+      renderShoot();
     }
   });
 
@@ -567,14 +597,10 @@
 
   $('shutter').addEventListener('click', function () {
     if ($('shutter').disabled) { return; }
-    if (state.timeUp) {
-      closeCamera();
-      return;
-    }
     var frame = grabFrame();
     closeCamera();
     if (!frame) {
-      renderTurn();
+      renderShoot();
       return;
     }
     commitPhoto(scoreImage(frame, state.color.lab), makeThumb(frame));
@@ -584,7 +610,7 @@
     closeCamera();
     /* Resume the shared timer if the user cancelled the shot. */
     resumeTimer();
-    renderTurn();
+    renderShoot();
   });
 
   window.addEventListener('pagehide', closeCamera);
@@ -594,9 +620,11 @@
     clearTimeout(autoResultTimer);
     if (state.turn < state.players - 1) {
       state.turn += 1;
-      /* Continue the shared timer with the remaining time. */
-      resumeTimer();
+      /* Every player gets a full timer, so each one can stop it and take a photo. */
+      startTurnTimer();
       renderTurn();
+      renderShoot();
+      show('turn');
     } else {
       showResult();
     }
@@ -646,8 +674,9 @@
 
     var best = entries[0];
     var topScore = best.score;
-    var tied = entries.filter(function (e) { return e.score === topScore; });
-    var isTie = tied.length > 1;
+    var noMatch = topScore < MIN_MATCH;
+    var tied = noMatch ? [best] : entries.filter(function (e) { return e.score === topScore; });
+    var isTie = !noMatch && tied.length > 1;
 
     var photoHtml;
     if (isTie) {
@@ -658,29 +687,41 @@
       photoHtml = '<div class="wc-photo"><img alt="Winner photo" src="' + best.thumb + '"></div>';
     }
 
-    var nameText = isTie
-      ? tied.map(function (e) { return 'Player ' + e.player; }).join(' & ')
-      : 'Player ' + best.player;
+    var nameText;
+    var label;
+    if (noMatch) {
+      label = 'No match';
+      nameText = 'Nobody found the color';
+    } else if (isTie) {
+      label = 'Tie';
+      nameText = tied.map(function (e) { return 'Player ' + e.player; }).join(' & ');
+    } else {
+      label = '🏆 Winner';
+      nameText = 'Player ' + best.player;
+    }
 
     $('winnerCard').innerHTML =
       photoHtml +
       '<div class="wc-info">' +
-        '<p class="wc-label">' + (isTie ? 'Tie' : '🏆 Winner') + '</p>' +
+        '<p class="wc-label">' + label + '</p>' +
         '<p class="wc-name">' + nameText + '</p>' +
-        '<p class="wc-score">' + state.color.en + ' match: ' + best.score + '%</p>' +
+        '<p class="wc-score">' +
+          (noMatch ? 'Best photo is only ' + Math.round(best.score) + '% ' + state.color.en + '. Try again.'
+                   : state.color.en + ' match: ' + Math.round(best.score) + '%') +
+        '</p>' +
       '</div>';
 
     var rank = '';
     entries.forEach(function (e, i) {
       rank +=
-        '<div class="rank-row' + (i === 0 && !isTie ? ' top' : '') + '">' +
+        '<div class="rank-row' + (i === 0 && !isTie && !noMatch ? ' top' : '') + '">' +
           '<span class="rank-pos">' + (i + 1) + '</span>' +
           '<span class="rank-thumb"><img alt="Player ' + e.player + '" src="' + e.thumb + '"></span>' +
           '<span class="rank-main">' +
             '<span class="rank-name">Player ' + e.player + '</span>' +
             '<span class="bar"><i data-w="' + e.score + '"></i></span>' +
           '</span>' +
-          '<span class="rank-score">' + e.score + '%</span>' +
+          '<span class="rank-score">' + Math.round(e.score) + '%</span>' +
         '</div>';
     });
     $('ranking').innerHTML = rank;
@@ -734,15 +775,31 @@
   /* ---------- Service worker ---------- */
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('sw.js').then(function (reg) {
+      var V = 'mismatch-v8';
+      var force = (localStorage.getItem('swver') !== V);
+      var job = Promise.resolve();
+      if (force) {
+        job = navigator.serviceWorker.getRegistrations().then(function (regs) {
+          return Promise.all(regs.map(function (r) { return r.unregister(); }));
+        });
+      }
+      job.then(function () {
+        if (force) { localStorage.setItem('swver', V); }
+        return navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
+      }).then(function (reg) {
+        try { reg.update(); } catch (e) {}
         reg.addEventListener('updatefound', function () {
           var nw = reg.installing;
           if (!nw) { return; }
           nw.addEventListener('statechange', function () {
-            if (nw.state === 'installed' && navigator.serviceWorker.controller) {
-              if (currentKey === 'players') { window.location.reload(); }
+            if (nw.state === 'installed') {
+              try { nw.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {}
             }
           });
+        });
+        var hadController = !!navigator.serviceWorker.controller;
+        navigator.serviceWorker.addEventListener('controllerchange', function () {
+          if (hadController) { window.location.reload(); }
         });
       }).catch(function () { /* offline cache is optional */ });
     });

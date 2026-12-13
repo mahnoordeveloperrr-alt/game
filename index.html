@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=8">
 </head>
 <body>
 <main class="app">
@@ -73,19 +73,33 @@
     <button class="btn ghost" id="reshakeBtn">Shake again</button>
   </section>
 
-  <!-- 4. Turns -->
+  <!-- 4. Turn timer -->
   <section id="screen-turn" class="screen">
     <button class="btn ghost back-btn" data-back="color">← Back</button>
     <div class="turn-top">
       <span class="pill" id="turnProgress">Player 1 / 2</span>
       <span class="chip" id="turnColorChip">—</span>
     </div>
-    <h2 id="turnTitle">Player 1 ki baari</h2>
-    <p class="sub" id="turnSub">Hand the phone to Player 1. Find something in this color, then take a photo.</p>
-    <div class="timer-bar" id="timerBar">
-      <span class="timer-track"><i id="timerFill"></i></span>
-      <span class="timer-text" id="timerText">2:00</span>
+    <h2 id="turnTitle">Player 1 turn</h2>
+    <p class="sub" id="turnSub">Find something in this color. Then tap Stop.</p>
+    <div class="dial-wrap">
+      <div class="dial" id="dialTimer">
+        <div class="dial-inner">
+          <span class="dial-time" id="timerText">2:00</span>
+          <button class="dial-stop" id="stopTimerBtn">Stop</button>
+        </div>
+      </div>
     </div>
+  </section>
+
+  <!-- 5. Photo -->
+  <section id="screen-shoot" class="screen">
+    <div class="turn-top">
+      <span class="pill" id="shootProgress">Player 1 / 2</span>
+      <span class="chip" id="shootColorChip">—</span>
+    </div>
+    <h2 id="shootTitle">Player 1 photo</h2>
+    <p class="sub" id="shootSub">Find something in this color. Then take a photo.</p>
     <div class="shot" id="shotArea">
       <div class="shot-empty">
         <span class="shot-emoji">📷</span>
@@ -98,13 +112,13 @@
     <input type="file" id="photoInput" accept="image/*" capture="environment" hidden>
   </section>
 
-  <!-- 5. Result -->
+  <!-- 6. Result -->
   <section id="screen-result" class="screen">
     <button class="btn ghost back-btn" data-back="players">← Back</button>
     <p class="step">Result</p>
     <div id="winnerCard" class="winner-card"></div>
     <div id="ranking" class="ranking"></div>
-    <button class="btn primary" id="againBtn">New color, same players</button>
+    <button class="btn primary" id="againBtn">Same players, new color</button>
     <button class="btn ghost" id="newGameBtn">New game</button>
   </section>
 
@@ -124,6 +138,6 @@
   </div>
 </div>
 <div class="confetti" id="confetti" aria-hidden="true"></div>
-<script src="app.js"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>
