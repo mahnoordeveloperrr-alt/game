@@ -153,12 +153,14 @@ h2 {
 .brand { text-align: center; margin: 10px 0 6px; }
 
 .logo {
-  font-size: 56px;
-  line-height: 1;
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
   animation: logoBob 4s ease-in-out infinite;
   filter: drop-shadow(0 8px 24px rgba(255, 122, 61, 0.45));
 }
+.logo .icon { width: 56px; height: 56px; }
 
 @keyframes logoBob {
   0%, 100% { transform: translateY(0) rotate(0deg); }
@@ -315,10 +317,14 @@ h2 {
 }
 
 .shake-icon {
-  font-size: 92px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
   animation: shakePhone 1.5s ease-in-out infinite;
   filter: drop-shadow(0 14px 30px rgba(255, 122, 61, 0.32));
 }
+.shake-icon .icon { width: 92px; height: 92px; }
 
 @keyframes shakePhone {
   0%, 50%, 100% { transform: rotate(0deg) translateX(0); }
@@ -594,7 +600,13 @@ h2 {
   font-size: 14px;
 }
 
-.shot-emoji { font-size: 40px; }
+.shot-icon { display: inline-flex; color: var(--muted); }
+.shot-icon .icon { width: 40px; height: 40px; }
+
+.icon { display: inline-block; vertical-align: middle; }
+.icon-sm { width: 16px; height: 16px; }
+.back-btn { display: inline-flex; align-items: center; gap: 6px; }
+.wc-label .icon { width: 16px; height: 16px; vertical-align: -3px; margin-right: 4px; }
 
 [hidden] { display: none !important; }
 
@@ -650,6 +662,7 @@ h2 {
 }
 
 .cam-close:active { transform: scale(0.9); background: rgba(0, 0, 0, 0.65); }
+.cam-close .icon { width: 18px; height: 18px; }
 
 .cam-timer {
   font-size: 15px;

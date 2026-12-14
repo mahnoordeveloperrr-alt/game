@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=8">
+<link rel="stylesheet" href="styles.css?v=9">
 </head>
 <body>
 <main class="app">
@@ -23,7 +23,7 @@
   <!-- 1. Player select -->
   <section id="screen-players" class="screen active">
     <div class="brand">
-      <div class="logo">🎨</div>
+      <div class="logo"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.687 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg></div>
       <h1>Mismatch</h1>
       <p class="tagline">Find the color. Take a photo. Win.</p>
     </div>
@@ -39,12 +39,12 @@
 
   <!-- 2. Shake -->
   <section id="screen-shake" class="screen">
-    <button class="btn ghost back-btn" data-back="players">← Back</button>
+    <button class="btn ghost back-btn" data-back="players"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg> Back</button>
     <p class="step">Step 1</p>
     <h2>Shake the phone</h2>
     <p class="sub">Shaking picks a random color.</p>
     <div class="shake-stage">
-      <div class="shake-icon" id="shakeIcon">📱</div>
+      <div class="shake-icon" id="shakeIcon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg></div>
       <div class="shake-ring"></div>
     </div>
     <p class="shake-state" id="shakeState">Press the button below to start shaking.</p>
@@ -54,7 +54,7 @@
 
   <!-- 3. Color chosen -->
   <section id="screen-color" class="screen">
-    <button class="btn ghost back-btn" data-back="shake">← Back</button>
+    <button class="btn ghost back-btn" data-back="shake"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg> Back</button>
     <p class="step">Step 2</p>
     <h2>Your color</h2>
     <div class="color-swatch" id="colorSwatch">
@@ -75,7 +75,7 @@
 
   <!-- 4. Turn timer -->
   <section id="screen-turn" class="screen">
-    <button class="btn ghost back-btn" data-back="color">← Back</button>
+    <button class="btn ghost back-btn" data-back="color"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg> Back</button>
     <div class="turn-top">
       <span class="pill" id="turnProgress">Player 1 / 2</span>
       <span class="chip" id="turnColorChip">—</span>
@@ -102,7 +102,7 @@
     <p class="sub" id="shootSub">Find something in this color. Then take a photo.</p>
     <div class="shot" id="shotArea">
       <div class="shot-empty">
-        <span class="shot-emoji">📷</span>
+        <span class="shot-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg></span>
         <span>No photo yet</span>
       </div>
     </div>
@@ -114,7 +114,7 @@
 
   <!-- 6. Result -->
   <section id="screen-result" class="screen">
-    <button class="btn ghost back-btn" data-back="players">← Back</button>
+    <button class="btn ghost back-btn" data-back="players"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg> Back</button>
     <p class="step">Result</p>
     <div id="winnerCard" class="winner-card"></div>
     <div id="ranking" class="ranking"></div>
@@ -129,7 +129,7 @@
 <div class="camera" id="camera" hidden>
   <video id="cameraVideo" playsinline autoplay muted></video>
   <div class="camera-top">
-    <button class="cam-close" id="camClose" aria-label="Camera band karo">✕</button>
+    <button class="cam-close" id="camClose" aria-label="Camera band karo"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
     <span class="cam-timer" id="camTimer">2:00</span>
   </div>
   <div class="camera-bottom">
@@ -138,6 +138,6 @@
   </div>
 </div>
 <div class="confetti" id="confetti" aria-hidden="true"></div>
-<script src="app.js?v=8"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

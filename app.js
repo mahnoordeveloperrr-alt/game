@@ -431,7 +431,7 @@
       shot.innerHTML = '<img alt="Player photo" src="' + photo.thumb + '">';
     } else {
       shot.classList.remove('filled');
-      shot.innerHTML = '<div class="shot-empty"><span class="shot-emoji">📷</span><span>No photo yet</span></div>';
+      shot.innerHTML = '<div class="shot-empty"><span class="shot-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg></span><span>No photo yet</span></div>';
     }
 
     /* Photo is allowed only after the timer stops (time up or stopped by hand). */
@@ -696,7 +696,7 @@
       label = 'Tie';
       nameText = tied.map(function (e) { return 'Player ' + e.player; }).join(' & ');
     } else {
-      label = '🏆 Winner';
+      label = '<svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg> Winner';
       nameText = 'Player ' + best.player;
     }
 
@@ -775,7 +775,7 @@
   /* ---------- Service worker ---------- */
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
-      var V = 'mismatch-v8';
+      var V = 'mismatch-v9';
       var force = (localStorage.getItem('swver') !== V);
       var job = Promise.resolve();
       if (force) {
