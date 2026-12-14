@@ -302,6 +302,12 @@
     $('colorHex').style.color = ink;
     $('colorHex').textContent = c.hex.toUpperCase();
 
+    /* Restart the reveal animation every time a new color comes up. */
+    var sc = $('screen-color');
+    sc.classList.remove('reveal');
+    void sc.offsetWidth;
+    sc.classList.add('reveal');
+
     show('color');
   }
 
@@ -810,13 +816,13 @@
   /* Mark the build that is actually running, so a stale app.js is easy to spot. */
   (function markBuild() {
     var tag = document.getElementById('buildTag');
-    if (tag) { tag.textContent = 'Build 15 ready'; }
+    if (tag) { tag.textContent = 'Build 16 ready'; }
   })();
 
   /* ---------- Service worker ---------- */
   /* Force stale clients (old cached app) to pick up the new version. */
   (function forceFresh() {
-    var V = 'mismatch-v15';
+    var V = 'mismatch-v16';
     try {
       if (localStorage.getItem('appver') !== V) {
         localStorage.setItem('appver', V);
@@ -833,7 +839,7 @@
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
-      var V = 'mismatch-v15';
+      var V = 'mismatch-v16';
       var force = (localStorage.getItem('swver') !== V);
       var job = Promise.resolve();
       if (force) {
@@ -843,7 +849,7 @@
       }
       job.then(function () {
         if (force) { localStorage.setItem('swver', V); localStorage.setItem('appver', V); }
-        return navigator.serviceWorker.register('sw.js?v=15', { updateViaCache: 'none' });
+        return navigator.serviceWorker.register('sw.js?v=16', { updateViaCache: 'none' });
       }).then(function (reg) {
         try { reg.update(); } catch (e) {}
         reg.addEventListener('updatefound', function () {

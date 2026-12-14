@@ -370,6 +370,8 @@ h2 {
 
 /* Color swatch */
 .color-swatch {
+  position: relative;
+  overflow: hidden;
   flex: 1;
   min-height: 240px;
   border-radius: var(--radius-lg);
@@ -379,12 +381,67 @@ h2 {
   justify-content: center;
   gap: 10px;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28), 0 24px 60px rgba(0, 0, 0, 0.4);
-  animation: swatchPop 0.6s var(--spring) both;
 }
 
-@keyframes swatchPop {
-  0% { transform: scale(0.82); opacity: 0; }
-  100% { transform: scale(1); opacity: 1; }
+/* Reveal after the shake: the swatch pops in, a white flash and a ring burst
+   out of it, then the color name and hex slide up. */
+.screen.reveal .color-swatch {
+  animation: colorReveal 0.62s cubic-bezier(0.2, 0.9, 0.2, 1.15) both;
+}
+
+.screen.reveal .color-swatch::before {
+  content: '';
+  position: absolute;
+  inset: -35%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0) 62%);
+  animation: colorFlash 0.75s ease-out both;
+  pointer-events: none;
+}
+
+.screen.reveal .color-swatch::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  animation: colorRing 0.9s ease-out 0.12s both;
+  pointer-events: none;
+}
+
+.screen.reveal .swatch-name {
+  animation: swatchName 0.5s cubic-bezier(0.2, 0.9, 0.2, 1.2) 0.16s both;
+}
+
+.screen.reveal .swatch-hex {
+  animation: swatchHex 0.45s ease 0.34s both;
+}
+
+@keyframes colorReveal {
+  0% { transform: scale(0.55) rotate(-6deg); opacity: 0; }
+  55% { transform: scale(1.06) rotate(1.5deg); opacity: 1; }
+  75% { transform: scale(0.98) rotate(0deg); }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+@keyframes colorFlash {
+  0% { opacity: 0.9; transform: scale(0.2); }
+  60% { opacity: 0.35; }
+  100% { opacity: 0; transform: scale(1); }
+}
+
+@keyframes colorRing {
+  0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.65); }
+  100% { box-shadow: 0 0 0 26px rgba(255, 255, 255, 0); }
+}
+
+@keyframes swatchName {
+  0% { opacity: 0; transform: translateY(16px) scale(0.9); }
+  100% { opacity: 1; transform: none; }
+}
+
+@keyframes swatchHex {
+  0% { opacity: 0; transform: translateY(10px); }
+  100% { opacity: 0.8; transform: none; }
 }
 
 .swatch-name {
@@ -892,6 +949,10 @@ h2 {
   .screen.anim-in-fwd > *,
   .screen.anim-in-back > *,
   .color-swatch,
+  .color-swatch::before,
+  .color-swatch::after,
+  .swatch-name,
+  .swatch-hex,
   .winner-card,
   .rank-row,
   .shot img,
