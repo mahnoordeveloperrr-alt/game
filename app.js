@@ -14,8 +14,8 @@
     { name: 'Bhoora', en: 'Brown',  hex: '#8a5a30' }
   ];
 
-  var SIGMA = 22;      /* color tolerance for match */
-  var MIN_MATCH = 5;   /* below this the photo does not count as a match */
+  var SIGMA = 18;      /* color tolerance for match (stricter, so wrong colors score lower) */
+  var MIN_MATCH = 30;  /* below this the photo does not count as a match */
   var MICRO = 96;      /* analysis resolution */
   var THUMB = 420;     /* saved photo size */
 
@@ -615,7 +615,7 @@
 
   window.addEventListener('pagehide', closeCamera);
 
-  /* Shared timer: one countdown for all players, not reset per turn. */
+  /* Next player: give a fresh full timer. */
   $('nextBtn').addEventListener('click', function () {
     clearTimeout(autoResultTimer);
     if (state.turn < state.players - 1) {
@@ -773,9 +773,26 @@
   });
 
   /* ---------- Service worker ---------- */
+  /* Force stale clients (old cached app) to pick up the new version. */
+  (function forceFresh() {
+    var V = 'mismatch-v10';
+    try {
+      if (localStorage.getItem('appver') !== V) {
+        localStorage.setItem('appver', V);
+        if (window.caches) { caches.keys().then(function (ks) { ks.forEach(function (k) { caches.delete(k); }); }).catch(function () {}); }
+        if (navigator.serviceWorker) { navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); }).catch(function () {}); }
+        if (!sessionStorage.getItem('appver_reloaded')) {
+          sessionStorage.setItem('appver_reloaded', '1');
+          window.location.reload();
+          return;
+        }
+      }
+    } catch (e) {}
+  })();
+
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
-      var V = 'mismatch-v9';
+      var V = 'mismatch-v10';
       var force = (localStorage.getItem('swver') !== V);
       var job = Promise.resolve();
       if (force) {
@@ -784,8 +801,8 @@
         });
       }
       job.then(function () {
-        if (force) { localStorage.setItem('swver', V); }
-        return navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
+        if (force) { localStorage.setItem('swver', V); localStorage.setItem('appver', V); }
+        return navigator.serviceWorker.register('sw.js?v=10', { updateViaCache: 'none' });
       }).then(function (reg) {
         try { reg.update(); } catch (e) {}
         reg.addEventListener('updatefound', function () {
