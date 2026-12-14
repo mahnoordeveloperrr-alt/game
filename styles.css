@@ -188,6 +188,15 @@ h2 {
   line-height: 1.5;
 }
 
+.build {
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: .08em;
+  text-align: center;
+  margin: 18px 0 0;
+  opacity: .55;
+}
+
 /* Player buttons */
 .brand + .q { margin-top: 22px; }
 

@@ -786,10 +786,16 @@
     }
   });
 
+  /* Mark the build that is actually running, so a stale app.js is easy to spot. */
+  (function markBuild() {
+    var tag = document.getElementById('buildTag');
+    if (tag) { tag.textContent = 'Build 13 ready'; }
+  })();
+
   /* ---------- Service worker ---------- */
   /* Force stale clients (old cached app) to pick up the new version. */
   (function forceFresh() {
-    var V = 'mismatch-v12';
+    var V = 'mismatch-v13';
     try {
       if (localStorage.getItem('appver') !== V) {
         localStorage.setItem('appver', V);
@@ -806,7 +812,7 @@
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
-      var V = 'mismatch-v12';
+      var V = 'mismatch-v13';
       var force = (localStorage.getItem('swver') !== V);
       var job = Promise.resolve();
       if (force) {
@@ -816,7 +822,7 @@
       }
       job.then(function () {
         if (force) { localStorage.setItem('swver', V); localStorage.setItem('appver', V); }
-        return navigator.serviceWorker.register('sw.js?v=12', { updateViaCache: 'none' });
+        return navigator.serviceWorker.register('sw.js?v=13', { updateViaCache: 'none' });
       }).then(function (reg) {
         try { reg.update(); } catch (e) {}
         reg.addEventListener('updatefound', function () {
