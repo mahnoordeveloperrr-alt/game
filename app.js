@@ -377,17 +377,33 @@
     tickTimer();
   }
 
+  /* Time is up: the run is over and every player fails. No photos after this. */
   function onTimeUp() {
+    clearTimeout(autoResultTimer);
     if (cameraOpen) { closeCamera(); }
     stopTimer();
     state.timeUp = true;
     state.stopped = true;
     state.pausedLeft = 0;
     updateTimerUI();
-    vibrate([60, 50, 60, 50, 120]);
     renderTurn();
     renderShoot();
-    show('shoot');
+    vibrate([60, 50, 60, 50, 120]);
+    showTimeUp();
+  }
+
+  function showTimeUp() {
+    $('resultStep').textContent = 'Time up';
+    $('winnerCard').innerHTML =
+      '<div class="wc-info">' +
+        '<p class="wc-label">Time up</p>' +
+        '<p class="wc-name">Every player fails</p>' +
+        '<p class="wc-score">The timer ran out. No photo counts in this game. Start a new game.</p>' +
+      '</div>';
+    $('ranking').innerHTML = '';
+    $('againBtn').hidden = true;
+    $('newGameBtn').textContent = 'New game';
+    show('result');
   }
 
   $('timerPick').addEventListener('click', function (e) {
@@ -674,6 +690,9 @@
   function showResult() {
     clearTimeout(autoResultTimer);
     stopTimer();
+    $('resultStep').textContent = 'Result';
+    $('againBtn').hidden = false;
+    $('newGameBtn').textContent = 'New game';
     vibrate([80, 60, 120]);
     var entries = [];
     state.photos.forEach(function (p, i) {
@@ -791,13 +810,13 @@
   /* Mark the build that is actually running, so a stale app.js is easy to spot. */
   (function markBuild() {
     var tag = document.getElementById('buildTag');
-    if (tag) { tag.textContent = 'Build 14 ready'; }
+    if (tag) { tag.textContent = 'Build 15 ready'; }
   })();
 
   /* ---------- Service worker ---------- */
   /* Force stale clients (old cached app) to pick up the new version. */
   (function forceFresh() {
-    var V = 'mismatch-v14';
+    var V = 'mismatch-v15';
     try {
       if (localStorage.getItem('appver') !== V) {
         localStorage.setItem('appver', V);
@@ -814,7 +833,7 @@
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
-      var V = 'mismatch-v14';
+      var V = 'mismatch-v15';
       var force = (localStorage.getItem('swver') !== V);
       var job = Promise.resolve();
       if (force) {
@@ -824,7 +843,7 @@
       }
       job.then(function () {
         if (force) { localStorage.setItem('swver', V); localStorage.setItem('appver', V); }
-        return navigator.serviceWorker.register('sw.js?v=14', { updateViaCache: 'none' });
+        return navigator.serviceWorker.register('sw.js?v=15', { updateViaCache: 'none' });
       }).then(function (reg) {
         try { reg.update(); } catch (e) {}
         reg.addEventListener('updatefound', function () {
