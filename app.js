@@ -27,6 +27,7 @@
     lastColor: null,
     timeLimit: 120,    /* seconds per turn */
     timeUp: false,
+    stopped: false,
     deadline: 0,
     timer: null,
     pausedLeft: 0
@@ -320,14 +321,17 @@
 
   function updateTimerUI() {
     var total = state.timeLimit * 1000;
-    var left = state.timeUp ? 0 : Math.max(0, state.deadline - Date.now());
+    var left;
+    if (state.timeUp) { left = 0; }
+    else if (state.timer) { left = Math.max(0, state.deadline - Date.now()); }
+    else { left = Math.max(0, state.pausedLeft || 0); }
     var pct = Math.max(0, Math.min(100, (left / total) * 100));
     var dial = $('dialTimer');
     dial.style.setProperty('--p', pct);
-    dial.classList.toggle('warn', !state.timeUp && left <= 10000);
-    $('timerText').textContent = state.timeUp ? 'Time up' : fmtTime(left);
+    dial.classList.toggle('warn', !state.timeUp && !state.stopped && left <= 10000);
+    $('timerText').textContent = state.timeUp ? 'Time up' : (state.stopped ? 'Stopped' : fmtTime(left));
     if (cameraOpen) {
-      $('camTimer').textContent = state.timeUp ? 'Timer stopped' : fmtTime(left);
+      $('camTimer').textContent = state.timeUp ? 'Time up' : (state.stopped ? 'Timer stopped' : fmtTime(left));
     }
   }
 
@@ -352,6 +356,7 @@
   function startTurnTimer() {
     stopTimer();
     state.timeUp = false;
+    state.stopped = false;
     state.pausedLeft = 0;
     state.deadline = Date.now() + state.timeLimit * 1000;
     updateTimerUI();
@@ -366,7 +371,7 @@
   }
 
   function resumeTimer() {
-    if (state.timer || state.timeUp) { return; }
+    if (state.timer || state.timeUp || state.stopped) { return; }
     state.deadline = Date.now() + (state.pausedLeft || 0);
     state.timer = setInterval(tickTimer, 200);
     tickTimer();
@@ -376,6 +381,8 @@
     if (cameraOpen) { closeCamera(); }
     stopTimer();
     state.timeUp = true;
+    state.stopped = true;
+    state.pausedLeft = 0;
     updateTimerUI();
     vibrate([60, 50, 60, 50, 120]);
     renderTurn();
@@ -398,6 +405,7 @@
     state.photos = new Array(state.players).fill(null);
     state.turn = 0;
     state.timeUp = false;
+    state.stopped = false;
     renderTurn();
     renderShoot();
     show('turn');
@@ -412,7 +420,7 @@
     $('turnSub').textContent = 'Find something in this color. Then tap Stop.';
     $('turnColorChip').style.background = state.color.hex;
     $('turnColorChip').textContent = state.color.en;
-    $('stopTimerBtn').hidden = state.timeUp;
+    $('stopTimerBtn').hidden = state.timeUp || state.stopped;
   }
 
   /* Photo screen: shown only after the timer stops. */
@@ -435,7 +443,7 @@
     }
 
     /* Photo is allowed only after the timer stops (time up or stopped by hand). */
-    if (state.timeUp) {
+    if (state.timeUp || state.stopped) {
       $('shootBtn').disabled = false;
       $('shootBtn').textContent = photo ? 'Retake photo' : 'Take photo';
     } else {
@@ -455,13 +463,18 @@
   $('beginTurnsBtn').addEventListener('click', startTurns);
 
   $('stopTimerBtn').addEventListener('click', function () {
-    if (state.timeUp) { return; }
+    if (state.timeUp || state.stopped) { return; }
     vibrate(20);
-    onTimeUp();
+    state.stopped = true;
+    pauseTimer();
+    updateTimerUI();
+    renderTurn();
+    renderShoot();
+    show('shoot');
   });
 
   $('shootBtn').addEventListener('click', function () {
-    if (!state.timeUp) { return; }
+    if (!(state.timeUp || state.stopped)) { return; }
     clearTimeout(autoResultTimer);
     /* Open the camera; the timer pauses while framing/capturing. */
     openCamera();
@@ -620,11 +633,12 @@
     clearTimeout(autoResultTimer);
     if (state.turn < state.players - 1) {
       state.turn += 1;
-      /* Every player gets a full timer, so each one can stop it and take a photo. */
-      startTurnTimer();
+      /* Timer runs only once for the whole game: keep the shared countdown, do not reset. */
+      state.stopped = false;
+      if (!state.timeUp) { resumeTimer(); }
       renderTurn();
       renderShoot();
-      show('turn');
+      show((state.timeUp || state.stopped) ? 'shoot' : 'turn');
     } else {
       showResult();
     }
@@ -775,7 +789,7 @@
   /* ---------- Service worker ---------- */
   /* Force stale clients (old cached app) to pick up the new version. */
   (function forceFresh() {
-    var V = 'mismatch-v11';
+    var V = 'mismatch-v12';
     try {
       if (localStorage.getItem('appver') !== V) {
         localStorage.setItem('appver', V);
@@ -792,7 +806,7 @@
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
-      var V = 'mismatch-v11';
+      var V = 'mismatch-v12';
       var force = (localStorage.getItem('swver') !== V);
       var job = Promise.resolve();
       if (force) {
@@ -802,7 +816,7 @@
       }
       job.then(function () {
         if (force) { localStorage.setItem('swver', V); localStorage.setItem('appver', V); }
-        return navigator.serviceWorker.register('sw.js?v=11', { updateViaCache: 'none' });
+        return navigator.serviceWorker.register('sw.js?v=12', { updateViaCache: 'none' });
       }).then(function (reg) {
         try { reg.update(); } catch (e) {}
         reg.addEventListener('updatefound', function () {

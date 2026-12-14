@@ -1,4 +1,4 @@
-const CACHE = 'mismatch-v11';
+const CACHE = 'mismatch-v12';
 const FILES = ['./', './index.html', './styles.css', './app.js', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', (e) => {
