@@ -892,3 +892,86 @@ h2 {
   }
   .btn, .player-btn, .bar > i { transition-duration: 0.01s; }
 }
+
+/* Background decoration: soft glowing orbs behind the app */
+.bg-decor {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.bg-decor span {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(70px);
+  opacity: 0.42;
+  will-change: transform;
+}
+
+.bg-decor span:nth-child(1) {
+  width: 340px; height: 340px;
+  top: -100px; left: -120px;
+  background: radial-gradient(circle, #ffd23f 0%, #ff7a3d 40%, transparent 72%);
+  animation: decorDrift1 20s ease-in-out infinite;
+}
+
+.bg-decor span:nth-child(2) {
+  width: 380px; height: 380px;
+  bottom: -140px; right: -140px;
+  background: radial-gradient(circle, #ff5c9a 0%, #8a3ce0 40%, transparent 72%);
+  animation: decorDrift2 24s ease-in-out infinite;
+}
+
+.bg-decor span:nth-child(3) {
+  width: 260px; height: 260px;
+  top: 40%; left: 60%;
+  background: radial-gradient(circle, #2a6bef 0%, #2aa84e 40%, transparent 72%);
+  opacity: 0.28;
+  animation: decorDrift3 28s ease-in-out infinite;
+}
+
+.bg-decor span:nth-child(4) {
+  width: 220px; height: 220px;
+  top: 70%; left: -60px;
+  background: radial-gradient(circle, #f0cd10 0%, #f0891f 40%, transparent 72%);
+  opacity: 0.22;
+  animation: decorDrift4 26s ease-in-out infinite;
+}
+
+@keyframes decorDrift1 {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(40px, 60px, 0) scale(1.12); }
+}
+@keyframes decorDrift2 {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(-50px, -40px, 0) scale(1.15); }
+}
+@keyframes decorDrift3 {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(-60px, 50px, 0) scale(0.9); }
+}
+@keyframes decorDrift4 {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(70px, -30px, 0) scale(1.1); }
+}
+
+/* Keep app content above decoration */
+.app { position: relative; z-index: 1; }
+
+/* Subtle dot grid overlay for texture */
+.bg-decor::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 28px 28px;
+  opacity: 0.35;
+  mask-image: radial-gradient(ellipse at center, black 40%, transparent 85%);
+  -webkit-mask-image: radial-gradient(ellipse at center, black 40%, transparent 85%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bg-decor span { animation: none; }
+}

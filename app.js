@@ -775,7 +775,7 @@
   /* ---------- Service worker ---------- */
   /* Force stale clients (old cached app) to pick up the new version. */
   (function forceFresh() {
-    var V = 'mismatch-v10';
+    var V = 'mismatch-v11';
     try {
       if (localStorage.getItem('appver') !== V) {
         localStorage.setItem('appver', V);
@@ -792,7 +792,7 @@
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
-      var V = 'mismatch-v10';
+      var V = 'mismatch-v11';
       var force = (localStorage.getItem('swver') !== V);
       var job = Promise.resolve();
       if (force) {
@@ -802,7 +802,7 @@
       }
       job.then(function () {
         if (force) { localStorage.setItem('swver', V); localStorage.setItem('appver', V); }
-        return navigator.serviceWorker.register('sw.js?v=10', { updateViaCache: 'none' });
+        return navigator.serviceWorker.register('sw.js?v=11', { updateViaCache: 'none' });
       }).then(function (reg) {
         try { reg.update(); } catch (e) {}
         reg.addEventListener('updatefound', function () {
