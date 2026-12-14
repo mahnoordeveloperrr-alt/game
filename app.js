@@ -628,17 +628,19 @@
 
   window.addEventListener('pagehide', closeCamera);
 
-  /* Next player: give a fresh full timer. */
+  /* Next player: the game has one timer only, and it already ran.
+     So every next player goes straight to the photo screen. */
   $('nextBtn').addEventListener('click', function () {
     clearTimeout(autoResultTimer);
     if (state.turn < state.players - 1) {
       state.turn += 1;
-      /* Timer runs only once for the whole game: keep the shared countdown, do not reset. */
-      state.stopped = false;
-      if (!state.timeUp) { resumeTimer(); }
+      stopTimer();
+      state.timeUp = false;
+      state.stopped = true;
+      state.pausedLeft = 0;
       renderTurn();
       renderShoot();
-      show((state.timeUp || state.stopped) ? 'shoot' : 'turn');
+      show('shoot');
     } else {
       showResult();
     }
@@ -789,13 +791,13 @@
   /* Mark the build that is actually running, so a stale app.js is easy to spot. */
   (function markBuild() {
     var tag = document.getElementById('buildTag');
-    if (tag) { tag.textContent = 'Build 13 ready'; }
+    if (tag) { tag.textContent = 'Build 14 ready'; }
   })();
 
   /* ---------- Service worker ---------- */
   /* Force stale clients (old cached app) to pick up the new version. */
   (function forceFresh() {
-    var V = 'mismatch-v13';
+    var V = 'mismatch-v14';
     try {
       if (localStorage.getItem('appver') !== V) {
         localStorage.setItem('appver', V);
@@ -812,7 +814,7 @@
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
-      var V = 'mismatch-v13';
+      var V = 'mismatch-v14';
       var force = (localStorage.getItem('swver') !== V);
       var job = Promise.resolve();
       if (force) {
@@ -822,7 +824,7 @@
       }
       job.then(function () {
         if (force) { localStorage.setItem('swver', V); localStorage.setItem('appver', V); }
-        return navigator.serviceWorker.register('sw.js?v=13', { updateViaCache: 'none' });
+        return navigator.serviceWorker.register('sw.js?v=14', { updateViaCache: 'none' });
       }).then(function (reg) {
         try { reg.update(); } catch (e) {}
         reg.addEventListener('updatefound', function () {
